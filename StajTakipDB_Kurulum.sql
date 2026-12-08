@@ -1,11 +1,6 @@
--- ============================================================================
--- Veritabani II - Staj Takip Sistemi Uygulama Odevi
--- Veritabani Kurulum Scripti: StajTakipDB_Kurulum.sql
--- ============================================================================
+-- Staj Takip Sistemi Veritabani Kurulumu
 
--- ============================================================================
--- GOREV 1: Veritabani ve Tablo Tasarimi
--- ============================================================================
+-- Gorev 1: Veritabani ve Tablo Tasarimi
 
 -- Veritabani yoksa olustur
 IF DB_ID(N'StajTakipDB') IS NULL
@@ -22,7 +17,7 @@ GO
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- 1. Bolumler tablosu (bagimliligi yok)
+-- 1. Bolumler tablosu
 CREATE TABLE Bolumler (
     BolumID  INT IDENTITY(1,1) NOT NULL,
     BolumAdi NVARCHAR(100)     NOT NULL,
@@ -31,7 +26,7 @@ CREATE TABLE Bolumler (
 );
 GO
 
--- 2. Danismanlar tablosu (Bolumler tablosuna bagimli)
+-- 2. Danismanlar tablosu
 CREATE TABLE Danismanlar (
     DanismanID INT IDENTITY(1,1) NOT NULL,
     Ad         NVARCHAR(50)      NOT NULL,
@@ -44,7 +39,7 @@ CREATE TABLE Danismanlar (
 );
 GO
 
--- 3. Ogrenciler tablosu (Bolumler tablosuna bagimli)
+-- 3. Ogrenciler tablosu
 CREATE TABLE Ogrenciler (
     OgrenciID   INT IDENTITY(1,1) NOT NULL,
     OgrenciNo   CHAR(10)          NOT NULL,
@@ -58,7 +53,7 @@ CREATE TABLE Ogrenciler (
 );
 GO
 
--- 4. Firmalar tablosu (bagimliligi yok)
+-- 4. Firmalar tablosu
 CREATE TABLE Firmalar (
     FirmaID   INT IDENTITY(1,1) NOT NULL,
     FirmaAdi  NVARCHAR(100)     NOT NULL,
@@ -70,7 +65,7 @@ CREATE TABLE Firmalar (
 );
 GO
 
--- 5. Stajlar tablosu (Ogrenciler, Firmalar ve Danismanlar tablolarina bagimli)
+-- 5. Stajlar tablosu
 CREATE TABLE Stajlar (
     StajID          INT IDENTITY(1,1) NOT NULL,
     OgrenciID       INT               NOT NULL,
@@ -97,7 +92,7 @@ CREATE UNIQUE INDEX UX_Stajlar_AktifStaj
     WHERE Durum IN (N'Başvuruldu', N'Onaylandı');
 GO
 
--- 6. StajGunlukleri tablosu (Stajlar tablosuna bagimli)
+-- 6. StajGunlukleri tablosu
 CREATE TABLE StajGunlukleri (
     GunlukID      INT IDENTITY(1,1) NOT NULL,
     StajID        INT               NOT NULL,
