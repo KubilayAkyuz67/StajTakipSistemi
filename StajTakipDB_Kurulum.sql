@@ -105,3 +105,93 @@ CREATE TABLE StajGunlukleri (
     CONSTRAINT UQ_StajGunlukleri_Staj_Tarih UNIQUE (StajID, Tarih)
 );
 GO
+
+-- Gorev 2: Ornek Veri Girisi
+
+-- Bolumler (4 bolum)
+INSERT INTO Bolumler (BolumAdi) VALUES
+(N'Bilgisayar Programcılığı'),
+(N'Bilişim Güvenliği'),
+(N'Web Tasarımı ve Kodlama'),
+(N'Grafik Tasarımı');
+GO
+
+-- Danismanlar (4 danisman, 4. bolumun danismani yok)
+INSERT INTO Danismanlar (Ad, Soyad, BolumID, Eposta) VALUES
+(N'Ahmet', N'Yılmaz', 1, N'ahmet.yilmaz@tarsus.edu.tr'),
+(N'Ayşe',  N'Demir',  1, N'ayse.demir@tarsus.edu.tr'),
+(N'Mehmet', N'Kaya',  2, N'mehmet.kaya@tarsus.edu.tr'),
+(N'Fatma', N'Şahin',  3, N'fatma.sahin@tarsus.edu.tr');
+GO
+
+-- Ogrenciler (6 ogrenci, 4 farkli bolumden)
+INSERT INTO Ogrenciler (OgrenciNo, Ad, Soyad, BolumID) VALUES
+('251101001', N'Kubilay', N'Akyüz',   1),
+('251101002', N'Elif',    N'Arslan',  1),
+('251101003', N'Burak',   N'Çelik',   2),
+('251101004', N'Zeynep',  N'Koç',     3),
+('251101005', N'Emre',    N'Öztürk',  1),
+('251101006', N'Selin',   N'Aydın',   4);
+GO
+
+-- Firmalar (5 firma, kontenjanlar 1-4 arasi)
+INSERT INTO Firmalar (FirmaAdi, Sehir, Kontenjan, AktifMi) VALUES
+(N'Akdeniz Yazılım',  N'Mersin',   4, 1),
+(N'Toros Bilişim',    N'Adana',    2, 1),
+(N'Çukurova Teknoloji', N'Mersin', 3, 1),
+(N'Anadolu Sistem',   N'Ankara',   2, 1),
+(N'Mavi Bulut',       N'İzmir',    1, 1);
+GO
+
+-- Stajlar (5 staj, 4 durumun hepsi var, 6. ogrencinin staji yok)
+INSERT INTO Stajlar (OgrenciID, FirmaID, DanismanID, BaslangicTarihi, BitisTarihi, Durum) VALUES
+(1, 1, 1, '2026-12-01', '2027-01-15', N'Onaylandı'),
+(2, 1, 2, '2026-12-10', '2027-01-20', N'Başvuruldu'),
+(3, 2, 3, '2026-07-01', '2026-08-05', N'Tamamlandı'),
+(4, 3, 4, '2026-11-01', '2026-12-05', N'Reddedildi'),
+(5, 4, 1, '2026-12-05', '2027-01-10', N'Onaylandı');
+GO
+
+-- Aktif stajlar (Basvuruldu ve Onaylandi) kadar firma kontenjanini dusur
+UPDATE Firmalar SET Kontenjan = Kontenjan - 2 WHERE FirmaID = 1;
+UPDATE Firmalar SET Kontenjan = Kontenjan - 1 WHERE FirmaID = 4;
+GO
+
+-- StajGunlukleri (4 gunluk, en az 1 tanesi onayli)
+INSERT INTO StajGunlukleri (StajID, Tarih, Aciklama, DanismanOnayi) VALUES
+(1, '2026-12-02', N'Veritabanı şeması incelendi ve kurulum yapıldı.', 1),
+(1, '2026-12-03', N'Tablo ilişkileri ve kısıtlamalar test edildi.', 0),
+(3, '2026-07-02', N'Proje gereksinimleri analiz edildi.', 1),
+(5, '2026-12-06', N'Geliştirme ortamı ve Visual Studio kuruldu.', 0);
+GO
+
+-- Gorev 1 kurallarini sinayan hatali INSERT denemeleri
+-- 1) 28 gunden kisa staj suresi testi
+BEGIN TRY
+    INSERT INTO Stajlar (OgrenciID, FirmaID, DanismanID, BaslangicTarihi, BitisTarihi, Durum)
+    VALUES (6, 2, 1, '2026-12-01', '2026-12-15', N'Başvuruldu');
+END TRY
+BEGIN CATCH
+    SELECT N'Kural 1 Testi (28 gun)' AS Test, ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS HataMesaji;
+END CATCH;
+GO
+
+-- 2) Gecersiz staj durumu testi
+BEGIN TRY
+    INSERT INTO Stajlar (OgrenciID, FirmaID, DanismanID, BaslangicTarihi, BitisTarihi, Durum)
+    VALUES (6, 2, 1, '2026-12-01', '2027-01-10', N'Beklemede');
+END TRY
+BEGIN CATCH
+    SELECT N'Kural 2 Testi (Durum)' AS Test, ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS HataMesaji;
+END CATCH;
+GO
+
+-- 3) Ayni ogrenciye ikinci aktif staj testi
+BEGIN TRY
+    INSERT INTO Stajlar (OgrenciID, FirmaID, DanismanID, BaslangicTarihi, BitisTarihi, Durum)
+    VALUES (1, 2, 1, '2026-12-15', '2027-01-25', N'Başvuruldu');
+END TRY
+BEGIN CATCH
+    SELECT N'Kural 3 Testi (Tek Aktif Staj)' AS Test, ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS HataMesaji;
+END CATCH;
+GO
