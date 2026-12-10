@@ -195,3 +195,68 @@ BEGIN CATCH
     SELECT N'Kural 3 Testi (Tek Aktif Staj)' AS Test, ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS HataMesaji;
 END CATCH;
 GO
+
+-- Gorev 3: T-SQL Sorgulama Islemleri
+
+-- 3.1 Tum stajlarin ayrintisini ve gun cinsinden suresini baslangic tarihine gore sirali getirir
+SELECT
+    o.OgrenciNo,
+    o.Ad + N' ' + o.Soyad AS OgrenciAdSoyad,
+    f.FirmaAdi,
+    d.Ad + N' ' + d.Soyad AS DanismanAdSoyad,
+    s.BaslangicTarihi,
+    s.BitisTarihi,
+    DATEDIFF(DAY, s.BaslangicTarihi, s.BitisTarihi) AS SureGun,
+    s.Durum
+FROM Stajlar s
+INNER JOIN Ogrenciler o  ON s.OgrenciID  = o.OgrenciID
+INNER JOIN Firmalar f    ON s.FirmaID    = f.FirmaID
+INNER JOIN Danismanlar d ON s.DanismanID = d.DanismanID
+ORDER BY s.BaslangicTarihi;
+GO
+
+-- 3.2 Bolumlere gore toplam staj sayisini ve onayli staj sayisini listeler (staji olmayan bolum 0 gorunur)
+SELECT
+    b.BolumAdi,
+    COUNT(s.StajID) AS ToplamStaj,
+    COUNT(CASE WHEN s.Durum = N'Onaylandı' THEN 1 END) AS OnayliStaj
+FROM Bolumler b
+LEFT JOIN Ogrenciler o ON b.BolumID = o.BolumID
+LEFT JOIN Stajlar s    ON o.OgrenciID = s.OgrenciID
+GROUP BY b.BolumAdi;
+GO
+
+-- 3.3 En az 2 aktif stajyeri olan firmalari ve kalan kontenjanlarini getirir
+SELECT
+    f.FirmaAdi,
+    f.Sehir,
+    f.Kontenjan AS KalanKontenjan,
+    COUNT(s.StajID) AS AktifStajyer
+FROM Firmalar f
+INNER JOIN Stajlar s ON f.FirmaID = s.FirmaID
+WHERE s.Durum IN (N'Başvuruldu', N'Onaylandı')
+GROUP BY f.FirmaID, f.FirmaAdi, f.Sehir, f.Kontenjan
+HAVING COUNT(s.StajID) >= 2;
+GO
+
+-- 3.4 Hic staj kaydi olmayan ogrencileri NOT EXISTS ile listeler
+SELECT
+    o.OgrenciNo,
+    o.Ad,
+    o.Soyad
+FROM Ogrenciler o
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Stajlar s
+    WHERE s.OgrenciID = o.OgrenciID
+);
+GO
+
+-- 3.5 Durumu Onaylandi olan stajlar icin ogrenci ad-soyad ve bitise kalan gun sayisini getirir
+SELECT
+    o.Ad + N' ' + o.Soyad AS OgrenciAdSoyad,
+    DATEDIFF(DAY, GETDATE(), s.BitisTarihi) AS BitisKalanGun
+FROM Stajlar s
+INNER JOIN Ogrenciler o ON s.OgrenciID = o.OgrenciID
+WHERE s.Durum = N'Onaylandı';
+GO
