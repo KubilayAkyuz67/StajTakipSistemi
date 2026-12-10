@@ -260,3 +260,54 @@ FROM Stajlar s
 INNER JOIN Ogrenciler o ON s.OgrenciID = o.OgrenciID
 WHERE s.Durum = N'Onaylandı';
 GO
+
+-- Gorev 4: View ve Fonksiyon
+
+-- 4.1 Aktif stajlari listeleyen view (Basvuruldu ve Onaylandi)
+CREATE VIEW vw_AktifStajlar
+AS
+SELECT
+    s.StajID,
+    o.OgrenciNo,
+    o.Ad + N' ' + o.Soyad AS OgrenciAdSoyad,
+    b.BolumAdi,
+    f.FirmaAdi,
+    f.Sehir,
+    d.Ad + N' ' + d.Soyad AS DanismanAdSoyad,
+    s.BaslangicTarihi,
+    s.BitisTarihi,
+    s.Durum
+FROM Stajlar s
+INNER JOIN Ogrenciler o  ON s.OgrenciID  = o.OgrenciID
+INNER JOIN Bolumler b    ON o.BolumID    = b.BolumID
+INNER JOIN Firmalar f    ON s.FirmaID    = f.FirmaID
+INNER JOIN Danismanlar d ON s.DanismanID = d.DanismanID
+WHERE s.Durum IN (N'Başvuruldu', N'Onaylandı');
+GO
+
+-- View testi
+SELECT * FROM vw_AktifStajlar;
+GO
+
+-- 4.2 Secilen ogrencinin tum staj gecmisini donduren tablo fonksiyonu
+CREATE FUNCTION fn_OgrenciStajGecmisi (@OgrenciID INT)
+RETURNS TABLE
+AS
+RETURN
+(
+    SELECT
+        s.StajID,
+        f.FirmaAdi,
+        s.BaslangicTarihi,
+        s.BitisTarihi,
+        s.Durum
+    FROM Stajlar s
+    INNER JOIN Firmalar f ON s.FirmaID = f.FirmaID
+    WHERE s.OgrenciID = @OgrenciID
+);
+GO
+
+-- Fonksiyon testi (en az iki farkli ogrenci icin)
+SELECT * FROM dbo.fn_OgrenciStajGecmisi(1);
+SELECT * FROM dbo.fn_OgrenciStajGecmisi(3);
+GO
