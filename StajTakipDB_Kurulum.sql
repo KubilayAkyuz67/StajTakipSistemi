@@ -311,3 +311,213 @@ GO
 SELECT * FROM dbo.fn_OgrenciStajGecmisi(1);
 SELECT * FROM dbo.fn_OgrenciStajGecmisi(3);
 GO
+
+-- Gorev 5: Stored Procedure ve Is Kurallari
+
+-- 5.1 sp_StajBasvurusuOlustur
+CREATE PROCEDURE sp_StajBasvurusuOlustur
+    @OgrenciID       INT,
+    @FirmaID         INT,
+    @DanismanID      INT,
+    @BaslangicTarihi DATE,
+    @BitisTarihi     DATE,
+    @YeniStajID      INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    -- 1. Staj suresi en az 28 gun mu?
+    IF DATEDIFF(DAY, @BaslangicTarihi, @BitisTarihi) < 28
+        THROW 50015, N'Hata: Staj süresi en az 28 gün olmalıdır!', 1;
+
+    -- 2. Ogrenci veya danisman var mi ve ayni bolumde mi?
+    DECLARE @OgrenciBolumID INT;
+    DECLARE @DanismanBolumID INT;
+
+    SELECT @OgrenciBolumID = BolumID FROM Ogrenciler WHERE OgrenciID = @OgrenciID;
+    SELECT @DanismanBolumID = BolumID FROM Danismanlar WHERE DanismanID = @DanismanID;
+
+    IF @OgrenciBolumID IS NULL OR @DanismanBolumID IS NULL OR @OgrenciBolumID <> @DanismanBolumID
+        THROW 50010, N'Hata: Öğrenci veya danışman geçersiz ya da bölümleri uyuşmuyor!', 1;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        DECLARE @AktifMi BIT;
+        DECLARE @Kontenjan INT;
+
+        -- Eszamanli basvurularda son kontenjanin birlikte alinmamasi icin satir kilidi
+        SELECT @AktifMi = AktifMi, @Kontenjan = Kontenjan
+        FROM Firmalar WITH (UPDLOCK, HOLDLOCK)
+        WHERE FirmaID = @FirmaID;
+
+        -- 3. Firma bulundu mu?
+        IF @AktifMi IS NULL
+            THROW 50011, N'Hata: Firma bulunamadı!', 1;
+
+        -- 4. Firma yeni basvuru aliyor mu?
+        IF @AktifMi = 0
+            THROW 50012, N'Hata: Firma yeni başvuru kabul etmiyor!', 1;
+
+        -- 5. Firmanin kontenjani 0 veya altinda mi?
+        IF @Kontenjan <= 0
+            THROW 50013, N'Hata: Firmanın kontenjanı dolmuştur!', 1;
+
+        -- 6. Ogrencinin zaten aktif bir staji var mi?
+        IF EXISTS (
+            SELECT 1
+            FROM Stajlar WITH (UPDLOCK, HOLDLOCK)
+            WHERE OgrenciID = @OgrenciID
+              AND Durum IN (N'Başvuruldu', N'Onaylandı')
+        )
+            THROW 50014, N'Hata: Öğrencinin zaten aktif bir stajı var!', 1;
+
+        INSERT INTO Stajlar (OgrenciID, FirmaID, DanismanID, BaslangicTarihi, BitisTarihi, Durum)
+        VALUES (@OgrenciID, @FirmaID, @DanismanID, @BaslangicTarihi, @BitisTarihi, N'Başvuruldu');
+
+        SET @YeniStajID = SCOPE_IDENTITY();
+
+        UPDATE Firmalar
+        SET Kontenjan = Kontenjan - 1
+        WHERE FirmaID = @FirmaID;
+
+        COMMIT TRAN;
+        PRINT N'Staj başvurusu başarıyla oluşturuldu.';
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRAN;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- 5.2 sp_StajDurumGuncelle
+CREATE PROCEDURE sp_StajDurumGuncelle
+    @StajID    INT,
+    @YeniDurum NVARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRAN;
+
+        DECLARE @MevcutDurum NVARCHAR(20);
+        DECLARE @FirmaID INT;
+
+        SELECT @MevcutDurum = Durum, @FirmaID = FirmaID
+        FROM Stajlar WITH (UPDLOCK, HOLDLOCK)
+        WHERE StajID = @StajID;
+
+        IF @MevcutDurum IS NULL
+            THROW 50020, N'Hata: Staj kaydı bulunamadı!', 1;
+
+        IF NOT (
+            (@MevcutDurum = N'Başvuruldu' AND @YeniDurum IN (N'Onaylandı', N'Reddedildi'))
+            OR (@MevcutDurum = N'Onaylandı' AND @YeniDurum = N'Tamamlandı')
+        )
+            THROW 50021, N'Hata: Bu durum geçişine izin verilmiyor!', 1;
+
+        UPDATE Stajlar
+        SET Durum = @YeniDurum
+        WHERE StajID = @StajID;
+
+        IF @YeniDurum IN (N'Reddedildi', N'Tamamlandı')
+        BEGIN
+            UPDATE Firmalar
+            SET Kontenjan = Kontenjan + 1
+            WHERE FirmaID = @FirmaID;
+        END
+
+        COMMIT TRAN;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRAN;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- 5.3 sp_StajListele
+CREATE PROCEDURE sp_StajListele
+    @Durum NVARCHAR(20) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        s.StajID,
+        o.OgrenciNo,
+        o.Ad + N' ' + o.Soyad AS OgrenciAdSoyad,
+        f.FirmaAdi,
+        d.Ad + N' ' + d.Soyad AS DanismanAdSoyad,
+        s.BaslangicTarihi,
+        s.BitisTarihi,
+        s.Durum
+    FROM Stajlar s
+    INNER JOIN Ogrenciler o  ON s.OgrenciID  = o.OgrenciID
+    INNER JOIN Firmalar f    ON s.FirmaID    = f.FirmaID
+    INNER JOIN Danismanlar d ON s.DanismanID = d.DanismanID
+    WHERE @Durum IS NULL OR LTRIM(RTRIM(@Durum)) = N'' OR s.Durum = @Durum
+    ORDER BY s.StajID DESC;
+END;
+GO
+
+-- Prosedur testleri (5 senaryo)
+-- 1. Basarili bir basvuru (OUTPUT degeri SELECT ile gosterilir)
+DECLARE @OlusanStajID INT;
+EXEC sp_StajBasvurusuOlustur
+    @OgrenciID = 3,
+    @FirmaID = 2,
+    @DanismanID = 3,
+    @BaslangicTarihi = '2026-12-15',
+    @BitisTarihi = '2027-01-25',
+    @YeniStajID = @OlusanStajID OUTPUT;
+SELECT @OlusanStajID AS YeniStajID;
+GO
+
+-- 2. Ayni ogrencinin ikinci kez basvurmasi (50014)
+BEGIN TRY
+    DECLARE @Id2 INT;
+    EXEC sp_StajBasvurusuOlustur 3, 2, 3, '2026-12-20', '2027-01-30', @Id2 OUTPUT;
+END TRY
+BEGIN CATCH
+    SELECT N'Senaryo 2' AS Test, ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS HataMesaji;
+END CATCH;
+GO
+
+-- 3. Danismanin ogrenciyle farkli bolumden olmasi (50010)
+BEGIN TRY
+    DECLARE @Id3 INT;
+    EXEC sp_StajBasvurusuOlustur 4, 2, 1, '2026-12-15', '2027-01-25', @Id3 OUTPUT;
+END TRY
+BEGIN CATCH
+    SELECT N'Senaryo 3' AS Test, ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS HataMesaji;
+END CATCH;
+GO
+
+-- 4. 28 gunden kisa staj suresi (50015)
+BEGIN TRY
+    DECLARE @Id4 INT;
+    EXEC sp_StajBasvurusuOlustur 4, 2, 4, '2026-12-15', '2026-12-25', @Id4 OUTPUT;
+END TRY
+BEGIN CATCH
+    SELECT N'Senaryo 4' AS Test, ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS HataMesaji;
+END CATCH;
+GO
+
+-- 5. Kontenjani dolu bir firmaya basvuru (50013)
+UPDATE Firmalar SET Kontenjan = 0 WHERE FirmaID = 5;
+BEGIN TRY
+    DECLARE @Id5 INT;
+    EXEC sp_StajBasvurusuOlustur 4, 5, 4, '2026-12-15', '2027-01-25', @Id5 OUTPUT;
+END TRY
+BEGIN CATCH
+    SELECT N'Senaryo 5' AS Test, ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS HataMesaji;
+END CATCH;
+UPDATE Firmalar SET Kontenjan = 1 WHERE FirmaID = 5;
+GO
