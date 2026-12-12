@@ -521,3 +521,48 @@ BEGIN CATCH
 END CATCH;
 UPDATE Firmalar SET Kontenjan = 1 WHERE FirmaID = 5;
 GO
+
+-- Gorev 6: Trigger ve Log Tablosu
+
+-- 6.1 StajLog tablosu
+CREATE TABLE StajLog (
+    LogID         INT IDENTITY(1,1) NOT NULL,
+    StajID        INT               NOT NULL,
+    EskiDurum     NVARCHAR(20)      NOT NULL,
+    YeniDurum     NVARCHAR(20)      NOT NULL,
+    DegisimZamani DATETIME          NOT NULL CONSTRAINT DF_StajLog_DegisimZamani DEFAULT GETDATE(),
+    Kullanici     NVARCHAR(128)     NOT NULL CONSTRAINT DF_StajLog_Kullanici DEFAULT SUSER_SNAME(),
+    CONSTRAINT PK_StajLog PRIMARY KEY (LogID),
+    CONSTRAINT FK_StajLog_Stajlar FOREIGN KEY (StajID) REFERENCES Stajlar(StajID)
+);
+GO
+
+-- 6.2 Durum degistiginde log atan trigger (cok satirli UPDATE destekli)
+CREATE TRIGGER trg_Stajlar_DurumLog
+ON Stajlar
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT UPDATE(Durum)
+        RETURN;
+
+    INSERT INTO StajLog (StajID, EskiDurum, YeniDurum)
+    SELECT
+        i.StajID,
+        d.Durum,
+        i.Durum
+    FROM inserted i
+    INNER JOIN deleted d ON i.StajID = d.StajID
+    WHERE i.Durum <> d.Durum;
+END;
+GO
+
+-- 6.3 sp_StajDurumGuncelle ile en az iki farkli durum degisikligi ve StajLog kontrolu
+EXEC sp_StajDurumGuncelle @StajID = 9, @YeniDurum = N'Onaylandı';
+EXEC sp_StajDurumGuncelle @StajID = 9, @YeniDurum = N'Tamamlandı';
+GO
+
+SELECT * FROM StajLog ORDER BY LogID;
+GO
