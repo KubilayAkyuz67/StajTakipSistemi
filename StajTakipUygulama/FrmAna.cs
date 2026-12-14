@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.Data.SqlClient;
 using StajTakipUygulama.Data;
 
@@ -5,6 +6,8 @@ namespace StajTakipUygulama
 {
     public partial class FrmAna : Form
     {
+        private bool yukleniyor = false;
+
         public FrmAna()
         {
             InitializeComponent();
@@ -12,22 +15,243 @@ namespace StajTakipUygulama
 
         private void FrmAna_Load(object sender, EventArgs e)
         {
+            cmbDurumFiltre.SelectedIndex = 0; // Tumu
+            dtpBaslangic.Value = DateTime.Today;
+            dtpBitis.Value = DateTime.Today.AddDays(30);
+
+            VerileriYukle();
+        }
+
+        private void VerileriYukle()
+        {
             try
             {
-                if (Db.BaglantiTestEt())
-                {
-                    lblDurum.Text = "Veritabanına bağlandı.";
-                }
+                yukleniyor = true;
+
+                StajListesiniYenile();
+                BasvuruListeleriniDoldur();
+                RaporVeLogYenile();
+
+                lblDurum.Text = "Veriler yüklendi.";
             }
             catch (SqlException ex)
             {
-                lblDurum.Text = "Veritabanı bağlantısı kurulamadı.";
-                MessageBox.Show("SQL bağlantı hatası: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                SqlHatasiGoster(ex);
             }
             catch (Exception ex)
             {
-                lblDurum.Text = "Beklenmeyen hata.";
-                MessageBox.Show("Hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                lblDurum.Text = "Beklenmeyen hata oluştu.";
+                MessageBox.Show("Beklenmeyen hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                yukleniyor = false;
+            }
+        }
+
+        private void StajListesiniYenile()
+        {
+            string seciliDurum = cmbDurumFiltre.SelectedItem?.ToString() ?? "Tümü";
+            dgvStajlar.DataSource = Db.StajListele(seciliDurum);
+        }
+
+        private void BasvuruListeleriniDoldur()
+        {
+            int? seciliOgrenciId = cmbOgrenci.SelectedValue is int oid ? oid : null;
+
+            cmbOgrenci.DisplayMember = "GorunenAd";
+            cmbOgrenci.ValueMember = "OgrenciID";
+            cmbOgrenci.DataSource = Db.OgrencileriGetir();
+
+            if (seciliOgrenciId.HasValue)
+            {
+                cmbOgrenci.SelectedValue = seciliOgrenciId.Value;
+            }
+
+            cmbFirma.DisplayMember = "GorunenAd";
+            cmbFirma.ValueMember = "FirmaID";
+            cmbFirma.DataSource = Db.AktifFirmalariGetir();
+
+            cmbDanisman.DisplayMember = "GorunenAd";
+            cmbDanisman.ValueMember = "DanismanID";
+            cmbDanisman.DataSource = Db.DanismanlariGetir();
+
+            OgrenciGecmisiniYenile();
+        }
+
+        private void OgrenciGecmisiniYenile()
+        {
+            if (cmbOgrenci.SelectedValue is int ogrenciId)
+            {
+                dgvGecmis.DataSource = Db.OgrenciGecmisiGetir(ogrenciId);
+            }
+        }
+
+        private void RaporVeLogYenile()
+        {
+            dgvAktif.DataSource = Db.AktifStajlarViewGetir();
+            dgvBolumRapor.DataSource = Db.BolumRaporuGetir();
+            dgvLog.DataSource = Db.StajLogGetir();
+        }
+
+        private void btnListele_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                StajListesiniYenile();
+                lblDurum.Text = "Staj listesi güncellendi.";
+            }
+            catch (SqlException ex)
+            {
+                SqlHatasiGoster(ex);
+            }
+            catch (Exception ex)
+            {
+                lblDurum.Text = "Listeleme başarısız.";
+                MessageBox.Show("Beklenmeyen hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnOnayla_Click(object sender, EventArgs e)
+        {
+            SeciliStajDurumDegistir("Onaylandı");
+        }
+
+        private void btnReddet_Click(object sender, EventArgs e)
+        {
+            SeciliStajDurumDegistir("Reddedildi");
+        }
+
+        private void btnTamamla_Click(object sender, EventArgs e)
+        {
+            SeciliStajDurumDegistir("Tamamlandı");
+        }
+
+        private void SeciliStajDurumDegistir(string yeniDurum)
+        {
+            if (dgvStajlar.SelectedRows.Count == 0)
+            {
+                MessageBox.Show("Lütfen listeden bir staj kaydı seçiniz.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                int stajId = Convert.ToInt32(dgvStajlar.SelectedRows[0].Cells["StajID"].Value);
+                Db.StajDurumGuncelle(stajId, yeniDurum);
+
+                StajListesiniYenile();
+                BasvuruListeleriniDoldur();
+                RaporVeLogYenile();
+
+                lblDurum.Text = $"Staj #{stajId} durumu '{yeniDurum}' olarak güncellendi.";
+            }
+            catch (SqlException ex)
+            {
+                SqlHatasiGoster(ex);
+            }
+            catch (Exception ex)
+            {
+                lblDurum.Text = "Durum güncelleme başarısız.";
+                MessageBox.Show("Beklenmeyen hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void cmbOgrenci_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (yukleniyor) return;
+
+            try
+            {
+                OgrenciGecmisiniYenile();
+            }
+            catch (SqlException ex)
+            {
+                SqlHatasiGoster(ex);
+            }
+            catch (Exception ex)
+            {
+                lblDurum.Text = "Geçmiş yüklenemedi.";
+                MessageBox.Show("Beklenmeyen hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnBasvuruYap_Click(object sender, EventArgs e)
+        {
+            if (cmbOgrenci.SelectedValue == null || cmbFirma.SelectedValue == null || cmbDanisman.SelectedValue == null)
+            {
+                MessageBox.Show("Lütfen öğrenci, firma ve danışman seçiniz.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                int ogrenciId = Convert.ToInt32(cmbOgrenci.SelectedValue);
+                int firmaId = Convert.ToInt32(cmbFirma.SelectedValue);
+                int danismanId = Convert.ToInt32(cmbDanisman.SelectedValue);
+
+                int yeniStajId = Db.StajBasvurusuOlustur(
+                    ogrenciId,
+                    firmaId,
+                    danismanId,
+                    dtpBaslangic.Value,
+                    dtpBitis.Value);
+
+                lblSonuc.Text = "Oluşan Staj No: " + yeniStajId;
+                lblDurum.Text = $"Yeni staj başvurusu oluşturuldu (StajID: {yeniStajId}).";
+
+                yukleniyor = true;
+                BasvuruListeleriniDoldur();
+                StajListesiniYenile();
+                RaporVeLogYenile();
+                yukleniyor = false;
+            }
+            catch (SqlException ex)
+            {
+                SqlHatasiGoster(ex);
+            }
+            catch (Exception ex)
+            {
+                lblDurum.Text = "Başvuru oluşturulamadı.";
+                MessageBox.Show("Beklenmeyen hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                yukleniyor = false;
+            }
+        }
+
+        private void tabAna_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (tabAna.SelectedTab == tpRaporLog)
+            {
+                try
+                {
+                    RaporVeLogYenile();
+                }
+                catch (SqlException ex)
+                {
+                    SqlHatasiGoster(ex);
+                }
+                catch (Exception ex)
+                {
+                    lblDurum.Text = "Raporlar yüklenemedi.";
+                    MessageBox.Show("Beklenmeyen hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private void SqlHatasiGoster(SqlException ex)
+        {
+            lblDurum.Text = "Veritabanı işlemi başarısız.";
+
+            if (ex.Number >= 50000)
+            {
+                MessageBox.Show(ex.Message, "İş Kuralı Uyarısı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else
+            {
+                MessageBox.Show("Veritabanı bağlantı/işlem hatası:\n" + ex.Message, "Veritabanı Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
