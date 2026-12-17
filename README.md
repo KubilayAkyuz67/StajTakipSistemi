@@ -21,6 +21,6 @@ Tarsus Üniversitesi Bilgisayar Programcılığı **Veritabanı II** dersi kapsa
 
 ## Kurulum ve Çalıştırma
 1. `StajTakipDB_Kurulum.sql` dosyasını SSMS üzerinde çalıştırarak `StajTakipDB` veritabanını oluşturun.
-2. `StajTakipUygulama.slnx` dosyasını Visual Studio 2022 ile açın.
+2. `StajTakipUygulama.sln` dosyasını Visual Studio 2022 ile açın.
 3. Gerekirse `StajTakipUygulama/App.config` içindeki `Server=(localdb)\MSSQLLocalDB` bilgisini kendi SQL Server örneğinize göre güncelleyin.
 4. **F5** ile uygulamayı başlatın.
