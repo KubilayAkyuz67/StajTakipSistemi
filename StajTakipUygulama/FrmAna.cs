@@ -76,6 +76,10 @@ namespace StajTakipUygulama
             cmbDanisman.ValueMember = "DanismanID";
             cmbDanisman.DataSource = Db.DanismanlariGetir();
 
+            cmbOgrBolum.DisplayMember = "BolumAdi";
+            cmbOgrBolum.ValueMember = "BolumID";
+            cmbOgrBolum.DataSource = Db.BolumleriGetir();
+
             OgrenciGecmisiniYenile();
         }
 
@@ -252,6 +256,76 @@ namespace StajTakipUygulama
             else
             {
                 MessageBox.Show("Veritabanı bağlantı/işlem hatası:\n" + ex.Message, "Veritabanı Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnOgrEkle_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtOgrNo.Text) ||
+                string.IsNullOrWhiteSpace(txtOgrAd.Text) ||
+                string.IsNullOrWhiteSpace(txtOgrSoyad.Text) ||
+                cmbOgrBolum.SelectedValue == null)
+            {
+                MessageBox.Show("Lütfen öğrenci numarası, ad, soyad ve bölüm bilgilerini girin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                Db.OgrenciEkle(txtOgrNo.Text.Trim(), txtOgrAd.Text.Trim(), txtOgrSoyad.Text.Trim(), Convert.ToInt32(cmbOgrBolum.SelectedValue));
+                txtOgrNo.Clear();
+                txtOgrAd.Clear();
+                txtOgrSoyad.Clear();
+                yukleniyor = true;
+                BasvuruListeleriniDoldur();
+                yukleniyor = false;
+                lblDurum.Text = "Yeni öğrenci eklendi.";
+            }
+            catch (SqlException ex)
+            {
+                SqlHatasiGoster(ex);
+            }
+            catch (Exception ex)
+            {
+                lblDurum.Text = "Öğrenci eklenemedi.";
+                MessageBox.Show("Hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                yukleniyor = false;
+            }
+        }
+
+        private void btnFirmaEkle_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtFirmaAd.Text) || string.IsNullOrWhiteSpace(txtFirmaSehir.Text))
+            {
+                MessageBox.Show("Lütfen firma adı ve şehir girin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                Db.FirmaEkle(txtFirmaAd.Text.Trim(), txtFirmaSehir.Text.Trim(), (int)nudKontenjan.Value);
+                txtFirmaAd.Clear();
+                txtFirmaSehir.Clear();
+                yukleniyor = true;
+                BasvuruListeleriniDoldur();
+                yukleniyor = false;
+                lblDurum.Text = "Yeni firma eklendi.";
+            }
+            catch (SqlException ex)
+            {
+                SqlHatasiGoster(ex);
+            }
+            catch (Exception ex)
+            {
+                lblDurum.Text = "Firma eklenemedi.";
+                MessageBox.Show("Hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                yukleniyor = false;
             }
         }
     }

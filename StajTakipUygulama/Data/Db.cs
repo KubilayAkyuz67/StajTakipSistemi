@@ -133,5 +133,37 @@ namespace StajTakipUygulama.Data
         {
             return TabloGetir("SELECT TOP 50 * FROM StajLog ORDER BY LogID DESC", CommandType.Text);
         }
+
+        public static DataTable BolumleriGetir()
+        {
+            return TabloGetir("SELECT BolumID, BolumAdi FROM Bolumler ORDER BY BolumAdi", CommandType.Text);
+        }
+
+        public static void OgrenciEkle(string ogrenciNo, string ad, string soyad, int bolumId)
+        {
+            using var conn = BaglantiOlustur();
+            using var cmd = new SqlCommand(
+                "INSERT INTO Ogrenciler (OgrenciNo, Ad, Soyad, BolumID) VALUES (@No, @Ad, @Soyad, @BolumID)", conn);
+            cmd.Parameters.Add("@No", SqlDbType.Char, 10).Value = ogrenciNo;
+            cmd.Parameters.Add("@Ad", SqlDbType.NVarChar, 50).Value = ad;
+            cmd.Parameters.Add("@Soyad", SqlDbType.NVarChar, 50).Value = soyad;
+            cmd.Parameters.Add("@BolumID", SqlDbType.Int).Value = bolumId;
+
+            conn.Open();
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void FirmaEkle(string firmaAdi, string sehir, int kontenjan)
+        {
+            using var conn = BaglantiOlustur();
+            using var cmd = new SqlCommand(
+                "INSERT INTO Firmalar (FirmaAdi, Sehir, Kontenjan, AktifMi) VALUES (@Ad, @Sehir, @Kontenjan, 1)", conn);
+            cmd.Parameters.Add("@Ad", SqlDbType.NVarChar, 100).Value = firmaAdi;
+            cmd.Parameters.Add("@Sehir", SqlDbType.NVarChar, 50).Value = sehir;
+            cmd.Parameters.Add("@Kontenjan", SqlDbType.Int).Value = kontenjan;
+
+            conn.Open();
+            cmd.ExecuteNonQuery();
+        }
     }
 }

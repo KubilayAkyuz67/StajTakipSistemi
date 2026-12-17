@@ -25,6 +25,24 @@ namespace StajTakipUygulama
             cmbDurumFiltre = new ComboBox();
             lblFiltre = new Label();
             tpYeniBasvuru = new TabPage();
+            grpYeniFirma = new GroupBox();
+            btnFirmaEkle = new Button();
+            nudKontenjan = new NumericUpDown();
+            lblFirmaKontenjan = new Label();
+            txtFirmaSehir = new TextBox();
+            lblFirmaSehir = new Label();
+            txtFirmaAd = new TextBox();
+            lblFirmaAd = new Label();
+            grpYeniOgrenci = new GroupBox();
+            btnOgrEkle = new Button();
+            cmbOgrBolum = new ComboBox();
+            lblOgrBolum = new Label();
+            txtOgrSoyad = new TextBox();
+            lblOgrSoyad = new Label();
+            txtOgrAd = new TextBox();
+            lblOgrAd = new Label();
+            txtOgrNo = new TextBox();
+            lblOgrNo = new Label();
             lblGecmisBaslik = new Label();
             dgvGecmis = new DataGridView();
             lblSonuc = new Label();
@@ -52,6 +70,9 @@ namespace StajTakipUygulama
             tpStajlar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvStajlar).BeginInit();
             tpYeniBasvuru.SuspendLayout();
+            grpYeniFirma.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)nudKontenjan).BeginInit();
+            grpYeniOgrenci.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvGecmis).BeginInit();
             tpRaporLog.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvLog).BeginInit();
@@ -166,6 +187,8 @@ namespace StajTakipUygulama
             // 
             // tpYeniBasvuru
             // 
+            tpYeniBasvuru.Controls.Add(grpYeniFirma);
+            tpYeniBasvuru.Controls.Add(grpYeniOgrenci);
             tpYeniBasvuru.Controls.Add(lblGecmisBaslik);
             tpYeniBasvuru.Controls.Add(dgvGecmis);
             tpYeniBasvuru.Controls.Add(lblSonuc);
@@ -199,7 +222,9 @@ namespace StajTakipUygulama
             // 
             // cmbOgrenci
             // 
-            cmbOgrenci.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbOgrenci.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            cmbOgrenci.AutoCompleteSource = AutoCompleteSource.ListItems;
+            cmbOgrenci.DropDownStyle = ComboBoxStyle.DropDown;
             cmbOgrenci.FormattingEnabled = true;
             cmbOgrenci.Location = new Point(125, 18);
             cmbOgrenci.Name = "cmbOgrenci";
@@ -218,7 +243,9 @@ namespace StajTakipUygulama
             // 
             // cmbFirma
             // 
-            cmbFirma.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbFirma.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            cmbFirma.AutoCompleteSource = AutoCompleteSource.ListItems;
+            cmbFirma.DropDownStyle = ComboBoxStyle.DropDown;
             cmbFirma.FormattingEnabled = true;
             cmbFirma.Location = new Point(125, 54);
             cmbFirma.Name = "cmbFirma";
@@ -236,7 +263,9 @@ namespace StajTakipUygulama
             // 
             // cmbDanisman
             // 
-            cmbDanisman.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbDanisman.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            cmbDanisman.AutoCompleteSource = AutoCompleteSource.ListItems;
+            cmbDanisman.DropDownStyle = ComboBoxStyle.DropDown;
             cmbDanisman.FormattingEnabled = true;
             cmbDanisman.Location = new Point(125, 90);
             cmbDanisman.Name = "cmbDanisman";
@@ -319,8 +348,126 @@ namespace StajTakipUygulama
             dgvGecmis.Name = "dgvGecmis";
             dgvGecmis.ReadOnly = true;
             dgvGecmis.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvGecmis.Size = new Size(1002, 410);
+            dgvGecmis.Size = new Size(620, 410);
             dgvGecmis.TabIndex = 13;
+            // 
+            // grpYeniOgrenci
+            // 
+            grpYeniOgrenci.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            grpYeniOgrenci.Controls.Add(btnOgrEkle);
+            grpYeniOgrenci.Controls.Add(cmbOgrBolum);
+            grpYeniOgrenci.Controls.Add(lblOgrBolum);
+            grpYeniOgrenci.Controls.Add(txtOgrSoyad);
+            grpYeniOgrenci.Controls.Add(lblOgrSoyad);
+            grpYeniOgrenci.Controls.Add(txtOgrAd);
+            grpYeniOgrenci.Controls.Add(lblOgrAd);
+            grpYeniOgrenci.Controls.Add(txtOgrNo);
+            grpYeniOgrenci.Controls.Add(lblOgrNo);
+            grpYeniOgrenci.Location = new Point(660, 162);
+            grpYeniOgrenci.Name = "grpYeniOgrenci";
+            grpYeniOgrenci.Size = new Size(362, 195);
+            grpYeniOgrenci.TabIndex = 14;
+            grpYeniOgrenci.TabStop = false;
+            grpYeniOgrenci.Text = "Yeni Öğrenci Ekle (Elle Giriş)";
+            // 
+            lblOgrNo.AutoSize = true;
+            lblOgrNo.Location = new Point(12, 26);
+            lblOgrNo.Name = "lblOgrNo";
+            lblOgrNo.Size = new Size(71, 15);
+            lblOgrNo.Text = "Öğrenci No:";
+            txtOgrNo.Location = new Point(100, 23);
+            txtOgrNo.MaxLength = 10;
+            txtOgrNo.Name = "txtOgrNo";
+            txtOgrNo.Size = new Size(245, 23);
+            // 
+            lblOgrAd.AutoSize = true;
+            lblOgrAd.Location = new Point(12, 56);
+            lblOgrAd.Name = "lblOgrAd";
+            lblOgrAd.Size = new Size(25, 15);
+            lblOgrAd.Text = "Ad:";
+            txtOgrAd.Location = new Point(100, 53);
+            txtOgrAd.Name = "txtOgrAd";
+            txtOgrAd.Size = new Size(245, 23);
+            // 
+            lblOgrSoyad.AutoSize = true;
+            lblOgrSoyad.Location = new Point(12, 86);
+            lblOgrSoyad.Name = "lblOgrSoyad";
+            lblOgrSoyad.Size = new Size(42, 15);
+            lblOgrSoyad.Text = "Soyad:";
+            txtOgrSoyad.Location = new Point(100, 83);
+            txtOgrSoyad.Name = "txtOgrSoyad";
+            txtOgrSoyad.Size = new Size(245, 23);
+            // 
+            lblOgrBolum.AutoSize = true;
+            lblOgrBolum.Location = new Point(12, 116);
+            lblOgrBolum.Name = "lblOgrBolum";
+            lblOgrBolum.Size = new Size(45, 15);
+            lblOgrBolum.Text = "Bölüm:";
+            cmbOgrBolum.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbOgrBolum.Location = new Point(100, 113);
+            cmbOgrBolum.Name = "cmbOgrBolum";
+            cmbOgrBolum.Size = new Size(245, 23);
+            // 
+            btnOgrEkle.Location = new Point(215, 148);
+            btnOgrEkle.Name = "btnOgrEkle";
+            btnOgrEkle.Size = new Size(130, 30);
+            btnOgrEkle.Text = "Öğrenci Ekle";
+            btnOgrEkle.UseVisualStyleBackColor = true;
+            btnOgrEkle.Click += btnOgrEkle_Click;
+            // 
+            // grpYeniFirma
+            // 
+            grpYeniFirma.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            grpYeniFirma.Controls.Add(btnFirmaEkle);
+            grpYeniFirma.Controls.Add(nudKontenjan);
+            grpYeniFirma.Controls.Add(lblFirmaKontenjan);
+            grpYeniFirma.Controls.Add(txtFirmaSehir);
+            grpYeniFirma.Controls.Add(lblFirmaSehir);
+            grpYeniFirma.Controls.Add(txtFirmaAd);
+            grpYeniFirma.Controls.Add(lblFirmaAd);
+            grpYeniFirma.Location = new Point(660, 370);
+            grpYeniFirma.Name = "grpYeniFirma";
+            grpYeniFirma.Size = new Size(362, 175);
+            grpYeniFirma.TabIndex = 15;
+            grpYeniFirma.TabStop = false;
+            grpYeniFirma.Text = "Yeni Firma Ekle (Elle Giriş)";
+            // 
+            lblFirmaAd.AutoSize = true;
+            lblFirmaAd.Location = new Point(12, 26);
+            lblFirmaAd.Name = "lblFirmaAd";
+            lblFirmaAd.Size = new Size(63, 15);
+            lblFirmaAd.Text = "Firma Adı:";
+            txtFirmaAd.Location = new Point(100, 23);
+            txtFirmaAd.Name = "txtFirmaAd";
+            txtFirmaAd.Size = new Size(245, 23);
+            // 
+            lblFirmaSehir.AutoSize = true;
+            lblFirmaSehir.Location = new Point(12, 56);
+            lblFirmaSehir.Name = "lblFirmaSehir";
+            lblFirmaSehir.Size = new Size(36, 15);
+            lblFirmaSehir.Text = "Şehir:";
+            txtFirmaSehir.Location = new Point(100, 53);
+            txtFirmaSehir.Name = "txtFirmaSehir";
+            txtFirmaSehir.Size = new Size(245, 23);
+            // 
+            lblFirmaKontenjan.AutoSize = true;
+            lblFirmaKontenjan.Location = new Point(12, 86);
+            lblFirmaKontenjan.Name = "lblFirmaKontenjan";
+            lblFirmaKontenjan.Size = new Size(63, 15);
+            lblFirmaKontenjan.Text = "Kontenjan:";
+            nudKontenjan.Location = new Point(100, 83);
+            nudKontenjan.Maximum = 50;
+            nudKontenjan.Minimum = 1;
+            nudKontenjan.Name = "nudKontenjan";
+            nudKontenjan.Size = new Size(90, 23);
+            nudKontenjan.Value = 2;
+            // 
+            btnFirmaEkle.Location = new Point(215, 125);
+            btnFirmaEkle.Name = "btnFirmaEkle";
+            btnFirmaEkle.Size = new Size(130, 30);
+            btnFirmaEkle.Text = "Firma Ekle";
+            btnFirmaEkle.UseVisualStyleBackColor = true;
+            btnFirmaEkle.Click += btnFirmaEkle_Click;
             // 
             // tpRaporLog
             // 
@@ -445,6 +592,11 @@ namespace StajTakipUygulama
             ((System.ComponentModel.ISupportInitialize)dgvStajlar).EndInit();
             tpYeniBasvuru.ResumeLayout(false);
             tpYeniBasvuru.PerformLayout();
+            grpYeniFirma.ResumeLayout(false);
+            grpYeniFirma.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)nudKontenjan).EndInit();
+            grpYeniOgrenci.ResumeLayout(false);
+            grpYeniOgrenci.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)dgvGecmis).EndInit();
             tpRaporLog.ResumeLayout(false);
             tpRaporLog.PerformLayout();
@@ -481,6 +633,24 @@ namespace StajTakipUygulama
         private Label lblSonuc;
         private Label lblGecmisBaslik;
         private DataGridView dgvGecmis;
+        private GroupBox grpYeniOgrenci;
+        private Label lblOgrNo;
+        private TextBox txtOgrNo;
+        private Label lblOgrAd;
+        private TextBox txtOgrAd;
+        private Label lblOgrSoyad;
+        private TextBox txtOgrSoyad;
+        private Label lblOgrBolum;
+        private ComboBox cmbOgrBolum;
+        private Button btnOgrEkle;
+        private GroupBox grpYeniFirma;
+        private Label lblFirmaAd;
+        private TextBox txtFirmaAd;
+        private Label lblFirmaSehir;
+        private TextBox txtFirmaSehir;
+        private Label lblFirmaKontenjan;
+        private NumericUpDown nudKontenjan;
+        private Button btnFirmaEkle;
         private TabPage tpRaporLog;
         private Label lblAktifBaslik;
         private DataGridView dgvAktif;
