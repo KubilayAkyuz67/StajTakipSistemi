@@ -51,21 +51,33 @@ namespace StajTakipUygulama
 
         private void StajListesiniYenile()
         {
-            string seciliDurum = cmbDurumFiltre.SelectedItem?.ToString() ?? "Tümü";
+            string seciliDurum = "Tümü";
+            if (cmbDurumFiltre.SelectedItem != null)
+            {
+                string? metin = cmbDurumFiltre.SelectedItem.ToString();
+                if (metin != null)
+                {
+                    seciliDurum = metin;
+                }
+            }
             dgvStajlar.DataSource = Db.StajListele(seciliDurum);
         }
 
         private void BasvuruListeleriniDoldur()
         {
-            int? seciliOgrenciId = cmbOgrenci.SelectedValue is int oid ? oid : null;
+            int seciliOgrenciId = -1;
+            if (cmbOgrenci.SelectedValue != null && cmbOgrenci.SelectedValue is int)
+            {
+                seciliOgrenciId = (int)cmbOgrenci.SelectedValue;
+            }
 
             cmbOgrenci.DisplayMember = "GorunenAd";
             cmbOgrenci.ValueMember = "OgrenciID";
             cmbOgrenci.DataSource = Db.OgrencileriGetir();
 
-            if (seciliOgrenciId.HasValue)
+            if (seciliOgrenciId != -1)
             {
-                cmbOgrenci.SelectedValue = seciliOgrenciId.Value;
+                cmbOgrenci.SelectedValue = seciliOgrenciId;
             }
 
             cmbFirma.DisplayMember = "GorunenAd";
@@ -85,8 +97,9 @@ namespace StajTakipUygulama
 
         private void OgrenciGecmisiniYenile()
         {
-            if (cmbOgrenci.SelectedValue is int ogrenciId)
+            if (cmbOgrenci.SelectedValue != null && cmbOgrenci.SelectedValue is int)
             {
+                int ogrenciId = (int)cmbOgrenci.SelectedValue;
                 dgvGecmis.DataSource = Db.OgrenciGecmisiGetir(ogrenciId);
             }
         }
@@ -148,7 +161,7 @@ namespace StajTakipUygulama
                 BasvuruListeleriniDoldur();
                 RaporVeLogYenile();
 
-                lblDurum.Text = $"Staj #{stajId} durumu '{yeniDurum}' olarak güncellendi.";
+                lblDurum.Text = "Staj #" + stajId + " durumu '" + yeniDurum + "' olarak güncellendi.";
             }
             catch (SqlException ex)
             {
@@ -202,7 +215,7 @@ namespace StajTakipUygulama
                     dtpBitis.Value);
 
                 lblSonuc.Text = "Oluşan Staj No: " + yeniStajId;
-                lblDurum.Text = $"Yeni staj başvurusu oluşturuldu (StajID: {yeniStajId}).";
+                lblDurum.Text = "Yeni staj başvurusu oluşturuldu (StajID: " + yeniStajId + ").";
 
                 yukleniyor = true;
                 BasvuruListeleriniDoldur();

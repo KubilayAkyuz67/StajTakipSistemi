@@ -6,13 +6,19 @@ namespace StajTakipUygulama.Data
 {
     public static class Db
     {
-        private static string BaglantiCumlesi =>
-            ConfigurationManager.ConnectionStrings["StajTakipBaglanti"]?.ConnectionString
-            ?? throw new InvalidOperationException("App.config icinde StajTakipBaglanti bulunamadi.");
+        private static string BaglantiCumlesiGetir()
+        {
+            ConnectionStringSettings? ayar = ConfigurationManager.ConnectionStrings["StajTakipBaglanti"];
+            if (ayar == null || string.IsNullOrWhiteSpace(ayar.ConnectionString))
+            {
+                throw new InvalidOperationException("App.config icinde StajTakipBaglanti bulunamadi.");
+            }
+            return ayar.ConnectionString;
+        }
 
         private static SqlConnection BaglantiOlustur()
         {
-            return new SqlConnection(BaglantiCumlesi);
+            return new SqlConnection(BaglantiCumlesiGetir());
         }
 
         // Baglanti testi (7.1 iskelet dogrulamasi icin)
@@ -24,14 +30,14 @@ namespace StajTakipUygulama.Data
         }
 
         // Parametreli SELECT veya stored procedure icin DataTable dondurur
-        public static DataTable TabloGetir(string sqlOrSp, CommandType tip, params SqlParameter[] parametreler)
+        public static DataTable TabloGetir(string sqlOrSp, CommandType tip, SqlParameter? parametre = null)
         {
             using var conn = BaglantiOlustur();
             using var cmd = new SqlCommand(sqlOrSp, conn);
             cmd.CommandType = tip;
-            if (parametreler != null && parametreler.Length > 0)
+            if (parametre != null)
             {
-                cmd.Parameters.AddRange(parametreler);
+                cmd.Parameters.Add(parametre);
             }
 
             using var da = new SqlDataAdapter(cmd);
@@ -43,10 +49,15 @@ namespace StajTakipUygulama.Data
         // sp_StajListele
         public static DataTable StajListele(string? durum)
         {
-            var pDurum = new SqlParameter("@Durum", SqlDbType.NVarChar, 20)
+            var pDurum = new SqlParameter("@Durum", SqlDbType.NVarChar, 20);
+            if (string.IsNullOrWhiteSpace(durum) || durum == "Tümü")
             {
-                Value = string.IsNullOrWhiteSpace(durum) || durum == "Tümü" ? DBNull.Value : durum
-            };
+                pDurum.Value = DBNull.Value;
+            }
+            else
+            {
+                pDurum.Value = durum;
+            }
             return TabloGetir("sp_StajListele", CommandType.StoredProcedure, pDurum);
         }
 
@@ -76,10 +87,8 @@ namespace StajTakipUygulama.Data
             cmd.Parameters.Add("@BaslangicTarihi", SqlDbType.Date).Value = baslangic.Date;
             cmd.Parameters.Add("@BitisTarihi", SqlDbType.Date).Value = bitis.Date;
 
-            var outParam = new SqlParameter("@YeniStajID", SqlDbType.Int)
-            {
-                Direction = ParameterDirection.Output
-            };
+            var outParam = new SqlParameter("@YeniStajID", SqlDbType.Int);
+            outParam.Direction = ParameterDirection.Output;
             cmd.Parameters.Add(outParam);
 
             conn.Open();
@@ -112,7 +121,8 @@ namespace StajTakipUygulama.Data
         // Secili ogrencinin staj gecmisi (fn_OgrenciStajGecmisi)
         public static DataTable OgrenciGecmisiGetir(int ogrenciId)
         {
-            var p = new SqlParameter("@OgrenciID", SqlDbType.Int) { Value = ogrenciId };
+            var p = new SqlParameter("@OgrenciID", SqlDbType.Int);
+            p.Value = ogrenciId;
             return TabloGetir("SELECT * FROM dbo.fn_OgrenciStajGecmisi(@OgrenciID)", CommandType.Text, p);
         }
 
